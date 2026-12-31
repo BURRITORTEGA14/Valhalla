@@ -1,0 +1,233 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valhalla: simulador</title>
+<meta name="claude:search" content="Simulador jugable del juego Valhalla para humanos y bots, en un dispositivo o en sala online con código. Rondas por cuatro pisos, clases, jefes, duelos y batalla final, en español.">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e6edf0;--card:#fbfdfd;--ink:#162c37;--mute:#546b74;--line:#c3d2d7;--acc:#17685f;--on:#fff;--gold:#8a6410;--hp:#a83c3c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1d25;--card:#162d37;--ink:#e5efef;--mute:#98b0b7;--line:#2e4b56;--acc:#68c9bd;--on:#07201d;--gold:#e5ba61;--hp:#e27676}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1d25;--card:#162d37;--ink:#e5efef;--mute:#98b0b7;--line:#2e4b56;--acc:#68c9bd;--on:#07201d;--gold:#e5ba61;--hp:#e27676}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Alegreya Sans',sans-serif}
+main{max-width:44rem;margin:auto;padding:1rem}
+h1{font:800 2.6rem/1 Alegreya,serif;color:var(--gold);text-align:center;margin:.3em 0}h2{font:700 1.35rem Alegreya,serif;margin:.8em 0 .4em}
+button,input{font:inherit;padding:.6rem .9rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.on{border:2px solid var(--acc);background:var(--acc);color:var(--on)}
+button.go{background:var(--gold);color:var(--bg);font-weight:700}button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.5rem}
+.floor{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:var(--card);border:1px solid var(--line);margin:0 auto 3px;padding:.45rem .7rem;border-radius:6px}
+.floor b{min-width:7rem;font-family:Alegreya,serif;color:var(--gold)}
+.tk{border:1px solid var(--line);border-radius:99px;padding:0 .7rem}.tk.me{border:2px solid var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin:.5rem 0}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}.hp i{background:var(--hp)}
+.m{color:var(--mute)}#log p{margin:.25rem 0}
+</style></head><body><main><h1>Valhalla</h1><div id="app"></div><details open><summary>Crónica</summary><div id="log"></div></details></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=n=>Math.random()*n|0,d6=()=>R(6)+1;
+const FL=['Tierra','Inexplorado','Infierno','Valhalla'],COST=[10,15,20,25],TIER=[1,2,3,5];
+const APT={B:['A','M','B','B'],E:['B','M','A','M'],Q:['M','M','M','M'],Y:['B','B','M','B'],R:['B','B','A','A'],M:['M','A','B','M'],D:['B','M','A','A'],C:['A','M','B','B'],S:['M','M','M','M']};
+const PR={B:['Aprendiz de brujo',25,12,'Bola de Fuego: 150% daño'],E:['Espadero',50,8,'Lanzamiento Escudo: provoca'],Q:['Arquero',35,10,'Doble Flecha: 2x75% daño'],Y:['Yerbatero',45,7,'Recuperar: cura 15'],R:['Ratero',30,12,'Apuñalada: +5 sangrado'],M:['Mercader',40,8,'Golpe Martillo: 130% daño']};
+const BR={B:[['Tempestario','C','Señor de las Tormentas'],['Erudito de Mareas','S','Guardián del Saber']],E:[['Jinete de Costa','D','Señor de la Marejada'],['Custodio del Faro','S','Bastión de Luz']],Q:[['Cazador','C','Ojo del Bosque'],['Payador','S','Voz del Archipiélago']],Y:[['Puño del Alba','D','Maestro de la Corriente'],['Sanador','S','Luz de las Islas']],R:[['Sombra','D','Verdugo de la Niebla'],['Filibustero','S','Capitán Negro']],M:[['Alquimista de Algas','C','Gran Destilador'],['Herrero Mayor','S','Forjador Legendario']]};
+const CAT={D:'Duelista',C:'Controlador',S:'Soporte'},ACT=['Entrenar','Equipo','Jefe','Duelo IA'];
+let P=[],round=1,n=3,L=[],S={seq:0},pick={f:0,a:0},db=null,room=null,host=true,me=Math.random().toString(36).slice(2,10),wait=null,unsub=[],gate='',sent=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const log=t=>{L.unshift(t);L=L.slice(0,25)};
+const el=(tag,cls,html,to)=>{const e=document.createElement(tag);e.className=cls||'';e.innerHTML=html||'';(to||$('app')).append(e);return e};
+const btn=(t,fn,to,c,off)=>{const b=el('button',c,t,to);b.disabled=!!off;b.onclick=fn;return b};
+const clear=()=>$('app').innerHTML='';
+const bar=(v,m,c='')=>`<div class="bar ${c}"><i style="width:${Math.max(0,Math.min(100,v/m*100))}%"></i></div>`;
+const mk=(name,k,human)=>({name,k,human,lvl:1,xp:0,stage:1,br:null,boss:[0,0,0,0],gear:[0,0,0,0,0,0],duel:0,skip:0,only:0,pity:0,wins:0,last:''});
+const apt=(p,i)=>APT[p.br?p.br[1]:p.k][i];
+const isDuelist=p=>p.k=='R'||(p.br&&p.br[1]=='D');
+const title=p=>p.br?(p.stage>2?p.br[2]:p.br[0]):PR[p.k][0];
+const unit=p=>{const ev=p.stage-1,hp=PR[p.k][1]+10*ev+3*p.gear.slice(1).reduce((a,b)=>a+b,0);return{p,n:p.name,k:p.k,hp,max:hp,dmg:PR[p.k][2]+(p.lvl/2|0)+3*ev+p.gear[0],cd:0,human:p.human,i:p.i}};
+const foe=(n,hp,dmg)=>({n,hp,max:hp,dmg});
+const cost=p=>COST[p.lvl<9?0:p.lvl<15?1:p.lvl<18?2:3];
+
+function gain(p,x,f){
+  if(f<p.stage-1)x*=[1,.5,.25,.1][p.stage-1];
+  x=Math.round(x);
+  if(p.lvl==[8,14,17][p.stage-1])x=Math.min(x,cost(p));
+  p.xp+=x;
+  while(p.lvl<20&&p.xp>=cost(p)){
+    p.xp-=cost(p);
+    p.lvl++;
+    if(p.lvl==9||p.lvl==15||p.lvl==18)break;
+  }
+  evolve(p);
+  return x;
+}
+
+function evolve(p){const o=p.stage;if(p.br&&p.stage<2)p.stage=2;if(p.stage==2&&p.lvl>=15&&p.boss[1])p.stage=3;if(p.stage==3&&p.lvl>=18&&p.boss[2])p.stage=4;if(p.stage>o)log(`${p.name} sube a ${FL[p.stage-1]}.`)}
+function penalty(p,f){if(f==1)p.only=2;if(f>1){p.skip=f-1;p.xp=Math.max(0,p.xp-(f==2?10:15))}}
+const wild=p=>p.br?p.br[0]=='Sanador':p.k=='Y';
+
+function aff(a,b){
+  if(a.k==b.k)return 1;
+  if((wild(a)&&a.last!=b.name)||(wild(b)&&b.last!=a.name))return 2;
+  if(!a.br||!b.br||a.stage!=b.stage)return 1;
+  const s=[a.br[1],b.br[1]].sort().join('');
+  return{CD:0,DD:1,CC:2,SS:1,DS:2,CS:2}[s];
+}
+
+function botChoice(p){if(p.only)return{f:p.stage-1,a:3};const f=p.stage-1,need=(p.stage==2&&p.lvl>=15)||(p.stage==3&&p.lvl>=18);if(need&&Math.random()<.6)return{f,a:2};const r=Math.random();return{f,a:r<.68?0:r<.85?1:p.stage>1&&r<.93?2:3}}
+
+async function resolve(C){
+ const g={},queue=[];log(`Ronda ${round}`);
+ P.forEach(p=>{if(p.skip){p.skip--;log(`${p.name} está herido y pierde la ronda.`);return}const c=p.human?C[p.i]:botChoice(p);if(p.only)p.only--;(g[c.f+'-'+c.a]??=[]).push(p)});
+ for(const key in g){const [f,a]=key.split('-').map(Number),m=g[key];
+  log(`${m.map(x=>x.name).join(' y ')}: ${ACT[a].toLowerCase()} en ${FL[f]}.`);
+  if(a==0){
+   let mult=1;
+   if(m.length>1){
+     const s=[];m.forEach((x,i)=>m.slice(i+1).forEach(y=>s.push(aff(x,y))));
+     s.sort((x,y)=>y-x);
+     const pts=s[0]+(m.length==2?s[0]:s[1]);
+     mult={4:2,3:1.5,2:1,1:.75,0:0}[pts];
+     log(`Afinidad ${pts} pts (x${mult}).`);
+   }
+   m.forEach(p=>{
+     if(!mult){penalty(p,f);return log(`${p.name} cae derrotado por incompatibilidad.`)}
+     let x=COST[f]*mult*{A:1.25,M:1,B:.75}[apt(p,0)];
+     if((p.lvl>=15&&p.stage<3)||(p.lvl>=18&&p.stage<4))x/=2;
+     log(`${p.name} gana ${gain(p,x,f)} XP.`);
+   });
+  }
+  if(a==1)m.forEach(p=>{const c={A:2,M:1,B:1}[apt(p,1)];for(let i=0;i<c;i++){let s=R(6);if(apt(p,1)!='B'){const low=Math.min(...p.gear);s=p.gear.indexOf(low)}p.gear[s]=Math.max(p.gear[s],TIER[f])}log(`${p.name} consigue ${c} pieza(s).`)});
+  if(a==2){const hp=[50,110,220,300][f],bonus=u=>({A:2,M:0,B:-2})[apt(u.p,2)];queue.push({m,f,title:`Jefe de ${FL[f]}`,turns:10,foes:()=>[foe('Jefe',hp*m.length,[15,20,25,30][f])],bonus,end:w=>m.forEach(p=>{if(!w){penalty(p,f);return log(`${p.name} cae ante el jefe.`)}p.boss[f]=1;const t=[2,3,5,6][f],s=R(6);p.gear[s]=Math.max(p.gear[s],t);log(`${p.name} vence: ${gain(p,[10,15,20,25][f],f)} XP y una pieza.`)})})}
+  if(a==3)m.forEach(p=>{
+   const i=Math.min(2,p.lvl/7|0);
+   const [nm,hp,dm,pts]=[['Aprendiz',30,6,1],['Veterano',45,8,2],['Campeón',60,10,4]][i];
+   queue.push({m:[p],f,title:`Duelo contra ${nm}`,turns:8,foes:()=>[foe(nm,hp,dm)],end:w=>{
+    const duel=isDuelist(p);
+    if(w){
+      const extra=apt(p,3)=='A'?1:0;
+      p.duel+=pts+extra;
+      const pct=duel?[.60,.75,.90][i]:[.25,.30,.40][i];
+      const x=gain(p,COST[f]*pct,f);
+      p.pity++;
+      if(d6()>=(i==2?5:6)||p.pity>3){const s=R(6);p.gear[s]=Math.max(p.gear[s],TIER[f]);p.pity=0}
+      log(`${p.name} gana el duelo: ${x} XP y +${pts+extra} pts.`);
+    }else{
+      if(!duel){gain(p,2,f);penalty(p,f)}
+      log(`${p.name} pierde el duelo.`);
+    }
+   }});
+  });
+ }
+ P.forEach(p=>{const mates=Object.values(g).find(m=>m.includes(p));p.last=mates?.find(x=>x!=p)?.name||''});
+ for(const q of queue)q.end(await battle(q.title,q.m.map(unit),q.foes(),q.turns,q.bonus));round++}
+
+let chain=Promise.resolve();
+function publish(){S.players=P.map(p=>({name:p.name,uid:p.uid,human:p.human,stage:p.stage,lvl:p.lvl,xp:p.xp,need:cost(p),title:p.k?title(p):'',hp:p.k?unit(p).max:0,dmg:p.k?unit(p).dmg:0,skip:p.skip,only:p.only,duel:p.duel}));S.round=round;S.log=L;
+ if(room){const d={started:true,n,json:JSON.stringify(S)};chain=chain.then(()=>room.set(d)).catch(()=>log('No se pudo sincronizar la sala.'))}render()}
+function ask(req){return new Promise(ok=>{if(!Object.keys(req).length)return ok({});S.seq++;S.need=req;wait={req,got:{},ok};publish()})}
+function answer(seat,v){if(!wait||!(seat in wait.req))return;wait.got[seat]=v;delete wait.req[seat];if(!Object.keys(wait.req).length){const w=wait;wait=null;S.need={};w.ok(w.got)}else publish()}
+function send(seat,v){gate='';if(host)return answer(seat,v);sent=S.seq;room.collection('moves').doc(me).set({seq:S.seq,seat,v}).catch(()=>{sent=0;render()});render()}
+const fallback=s=>s.kind=='turn'?{f:P[s.seat].stage-1,a:P[s.seat].only?3:0}:s.kind=='act'?'atk':0;
+
+function render(){clear();$('log').innerHTML=(S.log||[]).map(t=>`<p>${esc(t)}</p>`).join('');
+ const Q=S.players,need=S.need||{},seats=Object.keys(need).map(Number),seat=room?seats.find(i=>Q[i].uid==me):seats[0];
+ el('h2','',S.over?esc(S.over):`Ronda ${Math.min(S.round,24)} de 24`);
+ const t=el('div');[3,2,1,0].forEach(f=>el('div','floor',`<b>${FL[f]}</b>`+Q.map((p,i)=>p.stage-1==f?`<span class="tk ${(room?p.uid==me:i==seat)?'me':''}">${esc(p.name)} ${p.lvl}</span>`:'').join(''),t).style.maxWidth=(100-f*6)+'%');
+ if(S.over)return btn('Volver al inicio',()=>location.reload(),null,'go');
+ if(S.battle){el('h2','',esc(S.battle.title));S.battle.units.forEach(u=>el('div','card',`${esc(u.n)} <span class="m">${Math.max(0,u.hp)}/${u.max} de vida</span>${bar(u.hp,u.max,'hp')}`))}
+ if(host&&room&&seats.some(i=>Q[i].uid!=me))btn('Que un bot decida por quienes faltan',()=>Object.values({...wait.req}).forEach(s=>Q[s.seat].uid!=me&&answer(s.seat,fallback(s))),null);
+ if(seat===undefined||(!host&&sent==S.seq))return el('p','m','Esperando a: '+seats.filter(i=>sent!=S.seq||Q[i].uid!=me).map(i=>esc(Q[i].name)).join(', '));
+ const p=Q[seat],q=need[seat],key=S.seq+'-'+seat;
+ if(!room&&Q.filter(x=>x.human).length>1&&gate!=key){el('h2','',`Turno de ${esc(p.name)}`);return btn(`Soy ${esc(p.name)}`,()=>{gate=key;render()},null,'go')}
+ if(p.title)el('div','card',`<b>${esc(p.name)}, ${p.title}</b><br>Nivel ${p.lvl}: ${p.xp}/${p.need} XP${bar(p.xp,p.need)}Vida ${p.hp}, daño ${p.dmg}, puntos de duelo ${p.duel}`);
+ if(q.kind=='turn'){pick.f=Math.min(pick.f,p.stage-1);if(p.only)pick.a=3;if(p.stage<2&&pick.a==2)pick.a=0;
+  el('h2','','¿Dónde y qué?');const f=el('div','row');FL.slice(0,p.stage).forEach((t,i)=>btn(t,()=>{pick.f=i;render()},f,pick.f==i?'on':''));
+  const a=el('div','grid');ACT.forEach((t,i)=>btn(['⚔️','🛡️','🐉','🤺'][i]+' '+t,()=>{pick.a=i;render()},a,pick.a==i?'on':'',(p.only&&i!=3)||(i==2&&p.stage<2)));
+  el('div','row');return btn('Confirmar en secreto',()=>send(seat,{...pick}),null,'go')}
+ el('h2','',q.title);const d=el('div','grid');q.opts.forEach(([t,v,off])=>btn(t,()=>send(seat,v),d,'',off))}
+
+async function game(){
+ const keys=Object.keys(PR).sort(()=>Math.random()-.5);
+ const offer={};P.forEach((p,i)=>{if(p.human){const o=[...keys].sort(()=>Math.random()-.5).slice(0,3);offer[i]={seat:i,kind:'menu',title:'Elige tu profesión',opts:o.map(k=>[PR[k][0],k])}}else p.k=keys[i]});
+ const pr=await ask(offer);P.forEach((p,i)=>{if(p.human)p.k=pr[i]||keys[i]});
+ while(round<=24){
+  const br={};P.forEach((p,i)=>{if(p.lvl>=9&&!p.br){if(p.human)br[i]={seat:i,kind:'menu',title:'Nivel 9: elige tu rama',opts:BR[p.k].map((b,j)=>[`${b[0]} (${CAT[b[1]]})`,j])};else{p.br=BR[p.k][R(2)];evolve(p)}}});
+  const b=await ask(br);for(const i in b){P[i].br=BR[P[i].k][b[i]];evolve(P[i])}
+  const req={};P.forEach((p,i)=>{if(p.human&&!p.skip)req[i]={seat:i,kind:'turn'}});
+  await resolve(await ask(req))}
+ await final();publish()}
+
+async function battle(title,A,E,turns,bonus){
+ const alive=x=>x.filter(u=>u.hp>0),hit=(u,e,m=1)=>{if(e)e.hp-=Math.max(1,Math.round((u.dmg+(u.p&&bonus?bonus(u):0))*m/(e.def?2:1)))};
+ function act(u,a,F,O){const e=(F.find(x=>x.hp>0&&x.guard))||alive(F)[0];if(!e)return;
+  if(a=='atk')hit(u,e);if(a=='def')u.def=1;if(a!='sk')return;u.cd=3;
+  if(u.k=='B')alive(F).forEach(x=>hit(u,x,.5));if(u.k=='E'){u.def=u.guard=1;if(alive(O).length<2)e.hp-=5}
+  if(u.k=='Q'){const o=alive(O).filter(x=>x!=u)[0]||u;hit(o,e);hit(o,alive(F)[0])}
+  if(u.k=='Y'){const o=alive(O).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];o.hp=Math.min(o.max,o.hp+15)}
+  if(u.k=='R')hit(u,e,2);if(u.k=='M'){u.dmg+=3;hit(u,e)}}
+ const auto=(u,O)=>!u.cd&&(u.k!='Y'||alive(O).some(x=>x.hp<x.max-12))?'sk':u.hp<u.max*.2?'def':'atk';
+ for(let t=1;t<=turns;t++){
+  [...A,...E].forEach(u=>{u.def=u.guard=0;if(u.cd)u.cd--});
+  const req={};[...A,...E].forEach(u=>{if(u.p&&u.human&&!u.auto&&u.hp>0)req[u.i]={seat:u.i,kind:'act',title:`Turno ${t} de ${turns}: tu acción`,opts:[['⚔️ Atacar','atk'],['🛡️ Defender','def'],['✨ '+PR[u.k][3],'sk',u.cd>0],['Resolver solo','auto']]}});
+  S.battle={title,units:[...A,...E].map(({n,hp,max})=>({n,hp,max}))};
+  const got=await ask(req);
+  for(const [side,foes] of [[A,E],[E,A]])for(const u of side){if(u.hp<=0)continue;
+   if(!u.p){const l=alive(foes);if(!l.length)continue;const v=l.find(x=>x.guard)||l[R(l.length)];v.hp-=Math.round(u.dmg/(v.def?2:1));continue}
+   let a=got[u.i];if(a=='auto')u.auto=1;if(!a||a=='auto')a=auto(u,side);act(u,a,foes,side)}
+  if(!alive(E).length||!alive(A).length)break}
+ S.battle=null;return !alive(E).length}
+
+async function final(){
+ if(n==3){const A=P.map(unit);let bast=100;
+  for(let w=0;w<5;w++){const many=(h,d)=>Array.from({length:6},(_,i)=>foe('Enemigo '+(i+1),h,d)),E=[()=>many(20,6),()=>many(20,6),()=>[foe('Mini jefe',180,15)],()=>many(35,10),()=>[foe('Jefe del Ragnarok',300,20)]][w]();
+   A.forEach(u=>u.hp=u.hp>0?Math.min(u.max,u.hp+10):Math.round(u.max/2));
+   const win=await battle(`Ragnarok, oleada ${w+1} de 5 (bastión ${bast})`,A,E,12);
+   if(!win)bast-=Math.max(25,5*E.filter(e=>e.hp>0).length);
+   if(bast<=0||(!win&&w==4)){S.over='El bastión ha caído';return}}
+  S.over='El bastión resiste: victoria';return}
+ const c=P.findIndex(p=>p.human),lead=Math.max(c,0);let ally=(lead+1)%4;
+ if(c>=0)ally=(await ask({[c]:{seat:c,kind:'menu',title:'Elige tu aliado para el 2 contra 2',opts:P.map((p,i)=>[esc(p.name),i]).filter(x=>x[1]!=c)}}))[c]||ally;
+ const A=[P[lead],P[ally]].map(unit),E=P.filter((p,i)=>i!=lead&&i!=ally).map(unit);[...A,...E].forEach(u=>u.dmg+=u.p.duel);
+ await battle('Batalla final',A,E,12);const s=x=>x.reduce((a,u)=>a+Math.max(0,u.hp),0);S.over='Ganan '+(s(A)>=s(E)?A:E).map(u=>u.n).join(' y ')}
+
+function start(list){P=list.map(([name,uid],i)=>({...mk(name,'',uid!=null),uid,i}));game()}
+function menu(){clear();el('p','m','24 rondas, cuatro pisos y una batalla final.');const g=el('div','grid');btn('Jugar en este dispositivo',local,g,'go');btn('Sala online',online,g,'go')}
+function sizes(redraw){const r=el('div','row');[3,4].forEach(v=>btn(v==3?'3 jugadores: cooperativo':'4 jugadores: 2 contra 2',()=>{n=v;redraw()},r,n==v?'on':''))}
+let seats=[1,0,0,0],names=['Ragnar','Freya','Bjorn','Sigrid'];
+function local(){clear();el('h2','','Quién juega');sizes(local);
+ for(let i=0;i<n;i++){const r=el('div','row'),x=el('input','','',r);x.value=names[i];x.maxLength=16;x.setAttribute('aria-label','Nombre');x.oninput=()=>names[i]=x.value;
+  btn(seats[i]?'🧑 Humano':'🤖 Bot',()=>{seats[i]^=1;local()},r)}
+ btn('Empezar partida',()=>start(names.slice(0,n).map((m,i)=>[m||'Jugador',seats[i]?'local'+i:null])),null,'go');btn('Volver',menu,null)}
+
+function online(msg=''){clear();el('h2','','Sala online');
+ if(!db){el('p','m','No se pudo cargar la conexión online. Revisa tu internet y recarga.');return btn('Volver',menu,null)}
+ const r=el('div','row'),nm=el('input','','',r),cd=el('input','','',r);nm.placeholder='Tu nombre';cd.placeholder='Código de sala';nm.maxLength=16;cd.maxLength=5;
+ el('p','m',msg);const b=el('div','row');
+ const enter=async create=>{const name=nm.value.trim()||'Jugador',code=create?Math.random().toString(36).slice(2,7).toUpperCase():cd.value.trim().toUpperCase();if(!code)return online('Escribe el código de la sala.');
+  try{const ref=db.doc('rooms/'+code);if(create)await ref.set({started:false,n});else{const s=await ref.get();if(!s.exists)return online('No existe esa sala.');if(s.data().started)return online('Esa partida ya empezó.')}
+   await ref.collection('players').doc(me).set({name,at:Date.now()});room=ref;host=create;lobby(code)}catch(e){online('No se pudo conectar. Revisa el código y que el anfitrión tenga la página abierta.')}};
+ btn('Crear sala',()=>enter(true),b,'go');btn('Unirme con código',()=>enter(false),b);btn('Volver',menu,b)}
+
+function lobby(code){let list=[],started=false;
+ const draw=()=>{if(started)return;clear();el('h2','',`Sala ${code}`);el('p','m','Comparte el enlace y este código. Los asientos libres serán bots.');
+  if(host)sizes(draw);for(let i=0;i<n;i++)el('div','card',list[i]?`🧑 ${esc(list[i].name)}${list[i].id==me?' (tú)':''}`:'🤖 Libre (bot)');
+  if(list.findIndex(x=>x.id==me)>=n)el('p','','La sala está llena.');
+  host?btn('Empezar partida',()=>{started=true;unsub.forEach(u=>u());
+    room.collection('moves').onSnapshot(s=>s.docs.forEach(d=>{const m=d.data();if(wait&&m.seq==S.seq&&wait.req[m.seat]&&P[m.seat].uid==d.id)answer(m.seat,m.v)}));
+    const h=list.slice(0,n);start(Array.from({length:n},(_,i)=>h[i]?[h[i].name,h[i].id]:[names[i]+' (bot)',null]))},null,'go'):el('p','m','Esperando a que el anfitrión empiece.')};
+ unsub=[room.collection('players').onSnapshot(s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);draw()})];
+ unsub.push(room.onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(host)return;n=d.n;if(d.started){started=true;S=JSON.parse(d.json);render()}else draw()}));draw()}
+
+menu();
+function peerDB(){return{doc(path){
+ const id='vhl-'+path.replace('/','-'),store={main:null,players:{},moves:{}},subs=[],conns=[];let peer,isHost=false,up;
+ const snap=k=>k=='main'?{exists:!!store.main,data:()=>store.main}:{docs:Object.entries(store[k]).map(([id,v])=>({id,data:()=>v}))};
+ const emit=k=>subs.forEach(([key,fn])=>key==k&&fn(snap(k)));
+ const sub=(k,fn)=>{subs.push([k,fn]);fn(snap(k));return()=>{const i=subs.findIndex(s=>s[1]==fn);if(i>=0)subs.splice(i,1)}};
+ function apply(m){if(m.k=='main')store.main=m.v;else if(m.k=='players'||m.k=='moves')store[m.k][m.id]=m.v;else return;emit(m.k);if(isHost)conns.forEach(c=>c.open&&c.send({all:store}))}
+ const open=()=>new Promise((ok,no)=>{isHost=true;peer=new Peer(id);peer.on('open',ok);peer.on('error',no);
+  peer.on('connection',c=>{conns.push(c);c.on('open',()=>c.send({all:store}));c.on('data',m=>m.k!='main'&&apply(m))})});
+ const join=()=>new Promise((ok,no)=>{peer=new Peer();peer.on('error',no);setTimeout(()=>no(new Error('timeout')),15000);
+  peer.on('open',()=>{up=peer.connect(id,{reliable:true});up.on('data',m=>{Object.assign(store,m.all);['players','moves','main'].forEach(emit);ok()})})});
+ const write=async(k,i,v)=>{if(isHost)apply({k,id:i,v});else up.send({k,id:i,v})};
+ return{set:async v=>{if(!peer)await open();apply({k:'main',v})},get:async()=>{await join();return snap('main')},onSnapshot:fn=>sub('main',fn),
+  collection:k=>({doc:i=>({set:v=>write(k,i,v)}),onSnapshot:fn=>sub(k,fn)})}}}}
+if(window.Peer)db=peerDB();
+</script></body></html>
