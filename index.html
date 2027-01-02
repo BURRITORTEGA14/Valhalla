@@ -1,0 +1,468 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valhalla: simulador</title>
+<meta name="claude:search" content="Simulador jugable del juego Valhalla para humanos y bots, en un dispositivo o en sala online con código. Rondas por cuatro pisos, clases, jefes, duelos y batalla final, en español.">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e6edf0;--card:#fbfdfd;--ink:#162c37;--mute:#546b74;--line:#c3d2d7;--acc:#17685f;--on:#fff;--gold:#8a6410;--hp:#a83c3c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1d25;--card:#162d37;--ink:#e5efef;--mute:#98b0b7;--line:#2e4b56;--acc:#68c9bd;--on:#07201d;--gold:#e5ba61;--hp:#e27676}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1d25;--card:#162d37;--ink:#e5efef;--mute:#98b0b7;--line:#2e4b56;--acc:#68c9bd;--on:#07201d;--gold:#e5ba61;--hp:#e27676}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Alegreya Sans',sans-serif}
+main{max-width:44rem;margin:auto;padding:1rem}
+h1{font:800 2.6rem/1 Alegreya,serif;color:var(--gold);text-align:center;margin:.3em 0}h2{font:700 1.35rem Alegreya,serif;margin:.8em 0 .4em}
+button,input{font:inherit;padding:.6rem .9rem;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.on{border:2px solid var(--acc);background:var(--acc);color:var(--on)}
+button.go{background:var(--gold);color:var(--bg);font-weight:700}button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.5rem}
+.floor{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:var(--card);border:1px solid var(--line);margin:0 auto 3px;padding:.45rem .7rem;border-radius:6px}
+.floor b{min-width:7rem;font-family:Alegreya,serif;color:var(--gold)}
+.tk{border:1px solid var(--line);border-radius:99px;padding:0 .7rem}.tk.me{border:2px solid var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin:.5rem 0}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}.hp i{background:var(--hp)}
+.m{color:var(--mute)}#log p{margin:.25rem 0}
+
+:root,:root[data-theme]{color-scheme:dark;--bg:#0e1628;--card:#1b2538;--ink:#e8edf7;--mute:#93a1bb;--line:#33425f;--acc:#4c82f7;--on:#fff;--gold:#f5a623;--hp:#ef5350;--glow:#2b4a8f}
+body{min-height:100vh;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20800%20220%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20fill%3D%27%2316233f%27%20d%3D%27M0%20140L110%2060L190%20125L300%2030L420%20130L520%2070L640%20140L720%2080L800%20120V220H0Z%27/%3E%3Cpath%20fill%3D%27%230a1020%27%20d%3D%27M0%20180L90%20130L200%20185L330%20115L460%20190L590%20135L690%20185L800%20150V220H0Z%27/%3E%3C/svg%3E") bottom/100% 220px no-repeat fixed,radial-gradient(ellipse at 50% -10%,var(--glow),transparent 65%) fixed,var(--bg)}
+body[data-tab="1"]{--glow:#14564a}body[data-tab="2"]{--glow:#4a2d7a}body[data-tab="3"]{--glow:#6b4513}
+main{max-width:30rem;padding-bottom:6rem}h1{letter-spacing:.06em;text-shadow:0 0 18px #f5a62366,0 3px 0 #000}
+.sub,h2{text-align:center}.sub{color:var(--mute);margin:-.3rem 0 .8rem}
+button,input{border-radius:12px}button:not(:disabled):hover{filter:brightness(1.25)}button.go{width:100%;border-color:var(--gold);box-shadow:0 0 16px #f5a62355}
+.card,.floor,.stat{background:#1b2538ee;border-radius:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.stat{border:1px solid var(--line);text-align:center;padding:.6rem}.stat small{display:block;color:var(--mute)}
+.acts{display:grid;gap:.6rem}.acts button{text-align:left;border:2px solid var(--c)}.acts button small{display:block;opacity:.8}.acts button.on{background:var(--c);color:#08101f}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.slot{border:2px solid var(--c);border-radius:14px;background:#1b2538;text-align:center;padding:.8rem}.slot b{display:block;color:var(--c);font-size:1.3rem}
+table{width:100%;border-spacing:.35rem;text-align:center}td{border:2px solid var(--c);border-radius:10px;background:#1b2538;color:var(--c);padding:.7rem .2rem}
+.af{overflow-x:auto}.af table{font-size:.75rem;border-spacing:.15rem}.af td{padding:.5rem .1rem}.af th.mine{color:var(--gold)}
+.mail{border:2px solid var(--hp);color:var(--hp)}.dot{background:var(--hp);border-radius:99px;padding:0 .25rem}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:.3rem;background:#060b18;padding:.5rem .4rem calc(.5rem + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:7.5rem;padding:.4rem 0;font-size:.95rem;background:none;border-color:transparent;color:var(--mute)}nav button.on{border-color:var(--gold);background:var(--card);color:var(--gold)}
+.hl{border:3px dashed var(--gold);border-radius:14px;padding:.3rem;margin:.6rem 0}.dim{opacity:.4;padding:.3rem}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-items:start}.vs>div{min-width:0;overflow-wrap:anywhere}
+</style></head><body><main><h1>Valhalla</h1><div id="app"></div><details open hidden><summary>Crónica</summary><div id="log"></div></details></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=n=>Math.random()*n|0,d6=()=>R(6)+1;
+const FL=['Tierra','Inexplorado','Infierno','Valhalla'],COST=[10,15,20,25],TIER=[1,2,3,5];
+const APT={B:['A','M','B','B'],E:['B','M','A','M'],Q:['M','M','M','M'],Y:['B','B','M','B'],R:['B','B','A','A'],M:['M','A','B','M'],D:['B','M','A','A'],C:['A','M','B','B'],S:['M','M','M','M']};
+const PR={B:['Aprendiz de brujo',25,12,'Bola de Fuego: 150% daño'],E:['Espadero',50,8,'Lanzamiento Escudo: provoca'],Q:['Arquero',35,10,'Doble Flecha: 2x75% daño'],Y:['Yerbatero',45,7,'Recuperar: cura 15'],R:['Ratero',30,12,'Apuñalada: +5 sangrado'],M:['Mercader',40,8,'Golpe Martillo: 130% daño']};
+const BR={B:[['Tempestario','C','Señor de las Tormentas'],['Erudito de Mareas','S','Guardián del Saber']],E:[['Jinete de Costa','D','Señor de la Marejada'],['Custodio del Faro','S','Bastión de Luz']],Q:[['Cazador','C','Ojo del Bosque'],['Payador','S','Voz del Archipiélago']],Y:[['Puño del Alba','D','Maestro de la Corriente'],['Sanador','S','Luz de las Islas']],R:[['Sombra','D','Verdugo de la Niebla'],['Filibustero','S','Capitán Negro']],M:[['Alquimista de Algas','C','Gran Destilador'],['Herrero Mayor','S','Forjador Legendario']]};
+// m: daño, all: área, n: golpes, st: prob. de aturdir, heal: cura, all+heal: a todos
+const SK={'Tempestario':[[['Ventisca',{m:.8,all:1,st:.3,ice:1}]],[['Muro de Fuego',{m:.7,all:1,weak:1}]]],
+'Erudito de Mareas':[[['Convertir en Piedra',{st:1,c:5}]],[['Cancelar Buffs',{m:.6,all:1,strip:1}],['Pantano',{weak:1,all:1}]]],
+'Jinete de Costa':[[['Estocada Feroz',{m:2}]],[['Golpe con Salto',{m:1.6,st:.25}]]],
+'Custodio del Faro':[[['Escudos Activos',{shield:1}]],[['Curación',{heal:20}],['Recibir Daño',{guard:1}]]],
+'Cazador':[[['Colocar Trampas',{m:1.2,st:.5,trap:1}]],[['Flecha Fantasma',{m:.9,all:1}]]],
+'Payador':[[['Canto Musical',{cdr:1}]],[['Canto Congelante',{m:.4,all:1,st:.3,ice:1}],['Canto de Movimiento',{shield:1}]]],
+'Puño del Alba':[[['Golpe Espiritual',{m:3,c:4}]],[['Desplazamiento Veloz',{hide:1}]]],
+'Sanador':[[['Agilidad',{cdr:1}]],[['Escudo Mágico',{shield:1,c:4}]]],
+'Sombra':[[['Golpe de Garra',{m:.5,n:4}]],[['Invisibilidad',{hide:1,boost:1}]]],
+'Filibustero':[[['Patada Aérea',{m:1.5}]],[['Desarmar',{m:1,weak:1}],['Doble Flecha',{m:.75,n:2}]]],
+'Alquimista de Algas':[[['Lanzamiento Ácido',{m:1.2,all:1,c:4}]],[['Poción de Cura',{heal:15,all:1}]]],
+'Herrero Mayor':[[['Rompearmaduras',{m:1,brk:1}]],[['Aura',{aura:3}],['Golpe Aturdidor',{m:1,st:.25}]]]};
+const skills=p=>p.br?[...SK[p.br[0]][0],...(p.stage>2?SK[p.br[0]][1]:[])]:[];
+const CAT={D:'Duelista',C:'Controlador',S:'Soporte'},ACT=['Entrenar','Equipo','Jefe','Duelo IA'];
+let P=[],round=1,n=3,L=[],S={seq:0},pick={f:0,a:0,r:0},db=null,room=null,host=true,me=Math.random().toString(36).slice(2,10),wait=null,unsub=[],gate='',sent=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let aud=null,exp=0;
+const log=(t,w=aud)=>{L.unshift({t,w});S.res?.push({t,w});L=L.slice(0,120)};
+const el=(tag,cls,html,to)=>{const e=document.createElement(tag);e.className=cls||'';e.innerHTML=html||'';(to||$('app')).append(e);return e};
+const btn=(t,fn,to,c,off)=>{const b=el('button',c,t,to);b.disabled=!!off;b.onclick=fn;return b};
+const clear=()=>{$('app').innerHTML='';$('log').parentNode.hidden=true;document.body.dataset.tab=0};
+const bar=(v,m,c='')=>`<div class="bar ${c}"><i style="width:${Math.max(0,Math.min(100,v/m*100))}%"></i></div>`;
+const mk=(name,k,human)=>({name,k,human,lvl:1,xp:0,stage:1,br:null,boss:[0,0,0,0],gear:[0,0,0,0,0,0],duel:0,skip:0,only:0,pity:0,wins:0,last:''});
+const apt=(p,i)=>APT[p.br?p.br[1]:p.k][i];
+const isDuelist=p=>p.k=='R'||(p.br&&p.br[1]=='D');
+const title=p=>p.br?(p.stage>2?p.br[2]:p.br[0]):PR[p.k][0];
+const unit=p=>{const ev=p.stage-1,g=p.gear,b=setB(g),life=lifeSup(p),di=life?[]:[0,4,5],d=g.reduce((t,x,i)=>t+(di.includes(i)?x:0),0),h=g.reduce((t,x,i)=>t+(di.includes(i)?0:x),0),hp=PR[p.k][1]+10*ev+3*(h+(life?b:0));return{p,n:p.name,k:p.k,hp,max:hp,dmg:PR[p.k][2]+(p.lvl/2|0)+3*ev+d+(life?0:b),cd:0,cds:{},br:p.br?.[0],sk:skills(p),human:p.human,i:p.i}};
+const foe=(n,hp,dmg)=>({n,hp,max:hp,dmg});
+const cost=p=>COST[p.lvl<9?0:p.lvl<15?1:p.lvl<18?2:3];
+
+function gain(p,x,f){
+  if(f<p.stage-1)x*=[1,.5,.25,.1][p.stage-1];
+  x=Math.round(x);
+  if(p.lvl==[8,14,17][p.stage-1])x=Math.min(x,cost(p));
+  p.xp+=x;
+  while(p.lvl<20&&p.xp>=cost(p)){
+    p.xp-=cost(p);
+    p.lvl++;
+    if(p.lvl==9||p.lvl==15||p.lvl==18)break;
+  }
+  evolve(p);
+  return x;
+}
+
+function evolve(p){const o=p.stage;if(p.br&&p.stage<2)p.stage=2;if(p.stage==2&&p.lvl>=15)p.stage=3;if(p.stage==3&&p.lvl>=18)p.stage=4;if(p.stage>o)log(`${p.name} sube a ${FL[p.stage-1]}.`,null)}
+function penalty(p,f,solo=true){if(f<1||(f==1&&!solo))return;p.only=1;p.cap=f+1;if(f>1)p.xp=Math.max(0,p.xp-(f==2?10:15))}
+const wild=p=>p.br?p.br[0]=='Sanador':p.k=='Y';
+
+const INI={BE:2,EQ:2,MR:2,BM:2,ER:0,BR:0};
+const SUB={Payador:0,Sanador:0,'Erudito de Mareas':1,'Custodio del Faro':2,Filibustero:3,'Herrero Mayor':3};
+const SS=[[1,0,1,2],[0,1,2,1],[1,2,1,0],[2,1,0,1]],CM={DD:1,CD:0,DS:2,CC:2,CS:2};
+const ini=(x,y)=>x==y?1:x=='Y'||y=='Y'?2:INI[x+y]??INI[y+x]??1;
+const catv=(x,y)=>CM[x+y]??CM[y+x];
+function aff(a,b){
+  if(a.k==b.k)return 1;
+  if(wild(a)||wild(b))return (wild(a)&&a.last!=b.name)||(wild(b)&&b.last!=a.name)?2:1;
+  if(!a.br&&!b.br)return ini(a.k,b.k);
+  if(!a.br||!b.br||a.stage!=b.stage)return 1;
+  if(a.br[1]=='S'&&b.br[1]=='S')return SS[SUB[a.br[0]]][SUB[b.br[0]]];
+  return catv(a.br[1],b.br[1]);
+}
+const MAXG=[2,3,6,6];
+const setB=g=>[1,2,3,5,6].reduce((t,r)=>{const c=g.filter(x=>x==r).length;return t+c-c%2},0);
+const lifeSup=p=>p.br&&p.br[1]=='S'&&!['Filibustero','Herrero Mayor'].includes(p.br[0]);
+function botChoice(p){if(p.only)return{f:p.cap-2,a:Math.random()<.5?0:3};const f=p.stage-1,need=(p.stage==2&&p.lvl>=15)||(p.stage==3&&p.lvl>=18);if(need&&Math.random()<.6)return{f,a:2};const r=Math.random();return{f,a:r<.68?0:r<.85?1:p.stage>1&&r<.93?2:3}}
+
+const EV={niebla:['Niebla Densa','-30 puntos de éxito desde Inexplorado'],luna:['Luna de Sangre','jefes +20 % de daño y una pieza extra'],marea:['Marea Calma','los heridos se recuperan'],arena:['Torneo de Arena','duelos con doble XP'],veta:['Veta Antigua','+1 pieza al buscar equipo'],tormenta:['Tormenta Arcana','habilidades recargan 1 turno más tarde'],herm:['Llamado de Hermandad','grupos de 3+ ganan +25 % XP']};
+const pairs=m=>{const s=[];m.forEach((x,i)=>m.slice(i+1).forEach(y=>s.push(aff(x,y))));s.sort((x,y)=>y-x);return m.length<2?2:s[0]+(m.length==2?s[0]:s[1])};
+// v2.3: tablas de éxito. Filas: afín alta, neutra, 1 pt, 0 pts. Columnas: solo, dúo, trío, 4+
+const T3=[[40,65,100,100],[40,50,80,95],[40,25,50,65],[40,25,25,35]];
+const T4=[[5,30,65,80],[5,15,35,60],[5,0,15,40],[5,0,0,25]],T4B=[[5,30,55,70],[5,15,20,50],[5,0,10,35],[5,0,0,20]];
+function odds(f,k,t){const row=t>=3?0:t==2?1:t==1?2:3,col=Math.min(k,4)-1,big=n>=5;
+ if(f==0)return 100;if(f==1)return k<2?(big?65:100):t>=2?100:k==2?50:t==1?75:50;
+ if(f==2)return k<2&&big?25:T3[row][col];return (big?T4B:T4)[row][col]}
+const EXP=[0,12,18,24],gearPts=p=>p.gear.reduce((a,x)=>a+x,0)+setB(p.gear);
+const gearMod=(p,f)=>{const d=gearPts(p)-EXP[f];return d>=0?Math.min(20,1.5*d):Math.max(-15,d)};
+const xpDuel=p=>p.br?p.stage>1&&(p.br[1]=='D'||['Filibustero','Herrero Mayor'].includes(p.br[0])):p.k=='R';
+async function meet(all,f){
+ const max=MAXG[f],gr=all.map(p=>[p]),of=p=>gr.find(g=>g.includes(p)),list=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a.at(-1):a[0];
+ const menu=async(p,title,opts)=>(await ask({[p.i]:{seat:p.i,kind:'menu',title,opts,fb:opts.at(-1)[1]}}))[p.i];
+ const no=new Map;
+ for(const p of [...all].sort(()=>Math.random()-.5).sort((a,b)=>b.human-a.human)){
+  for(;;){const mine=of(p);if(mine.length>=max||(!p.human&&mine.some(m=>m.human)))break;
+   const skip=no.get(mine)||no.set(mine,new Set).get(mine);
+   const free=all.filter(o=>!mine.includes(o)&&of(o).length==1&&!skip.has(o));if(!free.length)break;
+   const mates=mine.filter(m=>m!=p).map(m=>esc(m.name));
+   const head=`En ${FL[f]}. Tu grupo: ${mates.length?'tú, '+mates.join(', '):'solo tú'}. Espacios disponibles: ${max-mine.length}. ¿A quién invitas?`;
+   const id=p.human?await menu(p,head,[...free.map(o=>[`🤝 Invitar a ${esc(o.name)} (nivel ${o.lvl})`,o.i]),[mates.length?'✅ Cerrar el grupo':'🚶 Voy por mi cuenta',-1]]):Math.random()<.7?free[R(free.length)].i:-1;
+   const t=free.find(o=>o.i==id);if(!t)break;
+   const ok=t.human?await menu(t,`${esc(mine.map(m=>m.name).join(' y '))} te invita a su grupo en ${FL[f]}`,[['Aceptar',1],['Rechazar',0]])==1:Math.random()<.7;
+   if(ok){gr.splice(gr.indexOf(of(t)),1);mine.push(t);log(`${t.name} se une a ${p.name}.`,mine.map(m=>m.i))}else{skip.add(t);log(`${t.name} no acepta a ${p.name}.`,[p.i,t.i])}}}
+ return gr}
+
+async function resolve(C){
+ const g={},queue=[];aud=null;S.res=[];S.vida={};S.resN=round;log(`Ronda ${round}`);
+ P.forEach(p=>{const c=p.human?C[p.i]:botChoice(p);p.rival=c.r||0;if(p.only)p.only--;(g[c.f+'-'+c.a]??=[]).push(p)});
+ const groups=[];for(const [key,all] of Object.entries(g)){const [f,a]=key.split('-').map(Number);
+  if(a<2&&all.length>1)(await meet(all,f)).forEach(m=>groups.push([key,m]));else if(a==3)all.forEach(p=>groups.push([key,[p]]));else groups.push([key,all])}
+ for(const [key,m] of groups){const [f,a]=key.split('-').map(Number),k=m.length;m.forEach(p=>{p.rep=p.prev==key;p.prev=key});
+  aud=m.map(x=>x.i);const af=k>1&&a<2?pairs(m):null,txt=`Ronda ${round}: ${m.map(x=>esc(x.name)).join(' + ')}, ${ACT[a].toLowerCase()} en ${FL[f]}${af==null?'':', afinidad '+(af>=3?'positiva':af==2?'neutra':'negativa')}`;
+  m.forEach(x=>x.hist=[{t:txt,w:aud},...(x.hist||[])].slice(0,24));
+  if(af!=null)deducir(m);
+  log(`${m.map(x=>x.name).join(' y ')}: ${ACT[a].toLowerCase()} en ${FL[f]}.`);
+  if(a<2){
+   const t=pairs(m),base=odds(f,k,t),duo=f>1&&m.some(p=>p.br&&p.br[1]=='D'&&p.stage>1)?15:0;
+   let mult=k>1?{4:2,3:1.5,2:1,1:.75,0:.75}[t]:1;if(k>2&&S.ev=='herm')mult*=1.25;
+   if(k>1)log(`Afinidad ${t} pts (x${mult}).`);
+   const roll=m.map(p=>{if(p.stage-1>f||f==0)return true;const ch=base+duo+gearMod(p,f)-(S.ev=='niebla'?30:0)-(f>1&&p.rep?20:0);return Math.random()*100<Math.max(0,Math.min(100,ch))});
+   m.forEach((p,x)=>{
+     if(!roll[x]){if(m.some((o,y)=>y!=x&&roll[y]&&gearPts(o)>=EXP[f]))return log(`${p.name} falla, pero un compañero bien equipado lo rescata.`);penalty(p,f,k==1);return log(`${p.name} falla ante los peligros de ${FL[f]}.`)}
+     if(a==0){
+       let x=COST[f]*mult;if((p.lvl>=15&&p.stage<3)||(p.lvl>=18&&p.stage<4))x/=2;return log(`${p.name} gana ${gain(p,x,f)} XP.`)}
+     const c=(k>1&&t>=3?2:1)+(S.ev=='veta'?1:0);
+     for(let i=0;i<c;i++){let s=R(6);if(k>1&&t==2){const o=R(6);if(p.gear[o]<p.gear[s])s=o}p.gear[s]=Math.max(p.gear[s],TIER[f])}
+     log(`${p.name} consigue ${c} pieza(s) y ${gain(p,[2,3,4,5][f],f)} XP.`)});
+  }
+  if(a==2){const hp=[50,110,220,300][f],bonus=u=>(u.p.br?{A:2,M:0,B:-2}[apt(u.p,2)]:0);queue.push({m,f,title:`Jefe de ${FL[f]}`,turns:10,foes:()=>[{...foe('Jefe',hp*m.length,Math.round([15,20,25,30][f]*(S.ev=='luna'?1.2:1))),boss:f,bc:[0,0,0]}],bonus,end:w=>m.forEach(p=>{if(!w){penalty(p,f);return log(`${p.name} cae ante el jefe.`)}p.boss[f]=1;const t=[2,3,5,5][f];for(let i=S.ev=='luna'?2:1;i>0;i--){const s=R(6);p.gear[s]=Math.max(p.gear[s],t)}log(`${p.name} vence: ${gain(p,[10,15,20,25][f],f)} XP y una pieza.`)})})}
+  if(a==3)m.forEach(p=>{
+   const i=p.human?(p.rival||0):p.lvl<9?0:p.lvl<15?1:2;
+   const [nm,hp,dm,pts]=[['Aprendiz',30,6,1],['Veterano',45,8,2],['Maestro',60,10,4]][i];
+   queue.push({m:[p],f,title:`Duelo contra ${nm}`,turns:8,foes:()=>[foe(nm,hp,dm)],end:w=>{
+    if(w){
+      const extra=p.br&&apt(p,3)=='A'?1:0;
+      p.duel+=pts+extra;
+      const top=[8,14,20][i],x=p.lvl>top?0:gain(p,(xpDuel(p)?[5,9,14]:[3,5,8])[i]*(S.ev=='arena'?2:1),p.stage-1);
+      p.pity++;
+      if(Math.random()<[.15,.15,.33][i]||p.pity>3){const s=R(6);p.gear[s]=Math.max(p.gear[s],TIER[f]);p.pity=0}
+      log(`${p.name} gana el duelo: ${x} XP y +${pts+extra} pts.`);
+    }else{
+      if(!xpDuel(p))gain(p,2,p.stage-1);
+      log(`${p.name} pierde el duelo.`);
+    }
+   }});
+  });
+ }
+ P.forEach(p=>{const mates=groups.map(x=>x[1]).find(m=>m.includes(p));p.last=mates?.find(x=>x!=p)?.name||''});
+ for(const q of queue){aud=q.m.map(x=>x.i);q.end(await battle(q.title,q.m.map(unit),q.foes(),q.turns,q.bonus))}aud=null;round++}
+
+let chain=Promise.resolve();
+function publish(){S.players=P.map(p=>({name:p.name,uid:p.uid,human:p.human,stage:p.stage,lvl:p.lvl,xp:p.xp,need:cost(p),title:p.k?title(p):'',gear:p.gear,hist:p.hist,ded:p.ded,sk:p.k?skills(p).map(x=>x[0]):[],hp:p.k?unit(p).max:0,dmg:p.k?unit(p).dmg:0,only:p.only,cap:p.cap,adv:!!p.br,duel:p.duel}));S.round=round;S.log=L;
+ if(room){const d={started:true,n,json:JSON.stringify(S)};chain=chain.then(()=>room.set(d)).catch(()=>log('No se pudo sincronizar la sala.'))}render()}
+function ask(req){return new Promise(ok=>{if(!Object.keys(req).length)return ok({});S.seq++;S.need=req;wait={req,got:{},ok};publish()})}
+function answer(seat,v){if(!wait||!(seat in wait.req))return;const q=wait.req[seat];
+ if(q.kind=='class'){if(v&&v.x){const free=Object.keys(PR).filter(k=>!q.opts.some(o=>o[1]==k)&&!full(k));if(!q.used&&free.length){const k=free[R(free.length)];q.opts[q.opts.findIndex(o=>o[1]==v.x)]=[PR[k][0],k];q.used=1}return publish()}if(full(v))return publish()}
+ wait.got[seat]=v;delete wait.req[seat];if(q.kind=='class')Object.values(wait.req).forEach(o=>o.opts.forEach(x=>x[2]=full(x[1])));if(!Object.keys(wait.req).length){const w=wait;wait=null;S.need={};w.ok(w.got)}else publish()}
+function send(seat,v){gate='';if(host)return answer(seat,v);sent=S.seq;room.collection('moves').doc(me).set({seq:S.seq,seat,v}).catch(()=>{sent=0;render()});render()}
+const fallback=s=>s.kind=='turn'?{f:P[s.seat].only?P[s.seat].cap-2:P[s.seat].stage-1,a:0}:s.kind=='act'?'atk':s.kind=='class'?s.opts.find(o=>!o[2])[1]:s.fb??0;
+
+let tab=0,CODE='';
+const COL=['#64748b','#cbd5e1','#22c98a','#4c82f7','','#f5a623','#c56cf0'];
+// pistas: qué clases de cada compañero calzan con la afinidad que tuvo contigo
+const HYP=()=>Object.keys(BR).flatMap(k=>BR[k].map(br=>({k,br})));
+function deducir(m){m.forEach(yo=>m.forEach(o=>{if(o==yo)return;
+ const real=aff(yo,o),prev=(yo.ded??={})[o.i]||HYP().map(h=>h.br[0]);
+ const ok=HYP().filter(h=>prev.includes(h.br[0])&&aff(yo,{k:h.k,br:o.br?h.br:null,stage:o.stage,last:o.last,name:o.name})==real).map(h=>h.br[0]);
+ yo.ded[o.i]=ok}))}
+function pistas(v,i){const d=v?.ded?.[i];if(!d||S.over)return'';
+ const h=HYP().filter(x=>d.includes(x.br[0])),uni=a=>[...new Set(a)];
+ let t=`<br><b>Clase inicial posible:</b> ${uni(h.map(x=>PR[x.k][0])).join(', ')}`;
+ if(S.players[i].adv)t+=`<br><b>Rol posible:</b> ${uni(h.map(x=>CAT[x.br[1]])).join(' o ')}<br><span class="m">${h.map(x=>x.br[0]).join(', ')}</span>`;
+ return t}
+function views(v){
+ if(tab==1){el('h2','','Inventario');if(!v)return el('p','m','Sin jugador en este dispositivo.');const g=el('div','slots');['Arma','Casco','Armadura','Botas','Accesorio 1','Accesorio 2'].forEach((s,i)=>{const t=v.gear[i];el('div','slot',`${s}<b>${t?'+'+t:'Vacío'}</b>`,g).style.setProperty('--c',COL[t])});el('div','card',`Bono de conjunto: +${setB(v.gear)} (2, 4 o 6 piezas de la misma rareza)<br>Equipo total: ${v.gear.reduce((a,x)=>a+x,0)+setB(v.gear)} · esperado en tu piso: ${EXP[v.stage-1]}`)}
+ if(tab==2){pactBox(v);el('h2','',exp?'Con quién has coincidido':'Bitácora de la mesa');S.players.forEach((p,i)=>el('div','card',`<b>${esc(p.name)}</b> · nivel ${p.lvl}, ${FL[p.stage-1]}<br><span class="m">${(p.hist||[]).filter(h=>!exp||S.over||h.w.includes(S.players.indexOf(v))).slice(0,3).map(h=>h.t+(exp&&p!=v?' (contigo)':'')).join('<br>')||(exp?'No han compartido grupo':'Sin movimientos aún')}</span>${pistas(v,i)}`).style.borderColor=['#f5a623','#4c82f7','#22c98a','#c56cf0','#ef5350','#38bdf8'][i])}
+ if(tab==3){const C=['#ef5350','#93a1bb','#22c98a'],W=['Incomp.','Neutra','Afín'];
+  const grid=(names,val,mine)=>el('div','af',`<table><tr><th></th>${names.map(x=>`<th>${x.slice(0,5)}.</th>`).join('')}</tr>`+names.map((r,i)=>`<tr><th class="${r==mine?'mine':''}">${r}</th>${names.map((c,j)=>{const k=val(i,j);return`<td style="--c:${C[k]}">${W[k]}</td>`}).join('')}</tr>`).join('')+'</table>');
+  if(!v||!v.adv){const K=['E','Y','M','Q','R','B'];el('h2','','Afinidad de primera clase');grid(['Espadero','Yerbatero','Mercader','Arquero','Ratero','Brujo'],(i,j)=>ini(K[i],K[j]),v&&v.title.replace('Aprendiz de brujo','Brujo'));el('div','card','Yerbatero: afín con todos, sin repetir compañero dos rondas seguidas. Misma clase: neutra.')}
+  else{const K=['D','C','S'];el('h2','','Afinidades finales');grid(['Duelista','Controlador','Soporte'],(i,j)=>i==2&&j==2?1:catv(K[i],K[j]));el('p','m','Entre dos Soportes manda la tabla siguiente.');el('h2','','Tabla de Soportes');grid(['Buff','Estado','Tanque','Duelista'],(i,j)=>SS[i][j]);el('div','card','Sanador: afín con todos, sin repetir compañero. Distinta etapa de evolución: neutra.')}
+  el('div','card','Afín 2 pts, neutra 1, incompatible 0. En pareja se cuenta doble.<br>4 pts: x2 · 3 pts: x1,5 · 2 pts: x1 · 1 pt: x0,75 · 0 pts: x0,75.<br>Los pisos altos tienen probabilidad de fallar: ve acompañado. Repetir piso y acción resta 20 % desde el Infierno. Si ya superaste el piso, éxito seguro.<br>Grupo máximo: Piso 1, 2; Piso 2, 3; Pisos 3 y 4, todos. El jefe une a todos.')}}
+const DESC={B:'Magia de fuego: mucho daño, poca vida.',E:'El más resistente; atrae los golpes.',Q:'Ataca a distancia, dos veces con su habilidad.',Y:'Curandero del grupo, afín con casi todos.',R:'Golpea fuerte y vive del duelo.',M:'Equilibrado, firme con el martillo.'};
+const chip=a=>`<div class="row">${a.map(x=>`<span class="tk">${x}</span>`).join('')}</div>`;
+const card=x=>`<div class="card">${x}</div>`;
+// cada pantalla: 3 bloques [dibujo, explicación]; el paso marca uno
+const TUT=[['⚔️ Acciones',[
+ [card('🏔️ Valhalla<br>🔥 Infierno<br>🌲 Inexplorado<br><b>🌍 Tierra: tú estás aquí</b>'),'Este es el piso en que te encuentras. Empiezas en Tierra y subes cuando evolucionas.'],
+ [chip(['⚔️ Entrenar','🛡️ Equipo','🐉 Jefe','🤺 Duelo IA']),'Aquí están las 4 acciones: ganar experiencia, buscar piezas, enfrentar al jefe o batirte solo.'],
+ [card('<b>Confirmar en secreto</b>'),'Confirma tu elección. Nadie la ve hasta que se resuelve la ronda; si coinciden en piso y acción al entrenar o buscar equipo, podrás invitarlo.']]],
+['🛡️ Equipo',[
+ [chip(['Arma','Casco','Armadura','Botas','Accesorio 1','Accesorio 2']),'Tienes 6 ranuras. Cada piso entrega un color mejor: gris, verde, azul y morado.'],
+ [card('🗡️ Arma y accesorios: daño<br>❤️ Casco, armadura y botas: vida'),'Así suma cada pieza. Algunos Soportes, al evolucionar, reciben solo vida.'],
+ [card('✨ 2 piezas +2 · 4 piezas +4 · 6 piezas +6'),'Juntar piezas del mismo color te da un bono de conjunto.']]],
+['👁️ Deducir',[
+ [card('Freya · nivel 5<br><span class="m">R3: piso 1, entrenar</span>'),'Mira qué hizo cada uno y cuánto ha subido. Son tus pistas para adivinar su clase.'],
+ [card('Bjorn <span class="tk">Invitar</span>'),'En partidas de 4 o 6, cuando la mitad llega a nivel 9, puedes invitar a alguien al pacto final.'],
+ [card('📬 <b>Pacto recibido</b> de Sigrid'),'Tu buzón se marca en rojo. Puedes aceptar o rechazar.']]],
+['🤝 Afinidad',[
+ [card('Espadero + Arquero: <b>Afín</b><br>Espadero + Ratero: <b>Incompatible</b>'),'Esta tabla dice qué clases se llevan bien. La tuya aparece destacada.'],
+ [card('Afín x2 · Neutra x1 · Incompatible x0,75'),'Al entrenar en pareja, la afinidad multiplica tu experiencia. En Tierra nadie falla. Más arriba, la afinidad, el tamaño del grupo y tu equipo definen la probabilidad de éxito.'],
+ [card('🌍 2 · 🌲 3 · 🔥🏔️ sin límite'),'Máximo de jugadores por grupo en cada piso. Contra el jefe van todos.']]]];
+const INTRO='<p>🏔️ <b>Tu meta:</b> tienes 24 rondas rápidas para hacerte lo más fuerte posible. Al final, se pelea.</p><p>🤝 <b>Equipos por ronda:</b> puedes aliarte con otros en cada ronda. Hoy contigo, mañana quién sabe.</p><p>💍 <b>Pacto final (partidas de 4 o 6):</b> a mitad del juego puedes sellar una alianza definitiva, tu equipo en la batalla final. Con una pareja afín creces más y llegas mejor.</p><p>👑 <b>La ventaja:</b> solo un equipo puede pactar. Quienes no se coordinen formarán el equipo rival.</p><p>🪤 <b>La trampa:</b> no todas las clases se llevan bien. Una pareja afín sube volando; una incompatible no avanza.</p><p>🕵️ <b>Juega al detective:</b> nadie sabe qué clase eres. Deduce las demás antes de confiar.</p><p>🎲 <b>Tu clase:</b> te salen 3 al azar de 6. Elige una y que Odín te acompañe.</p>';
+let tut=0,sel=null;
+function render(){clear();
+ const Q=S.players,need=S.need||{},seats=Object.keys(need).map(Number),seat=room?seats.find(i=>Q[i].uid==me):seats[0];
+ const v=room?Q.find(p=>p.uid==me):Q[seat]||Q.find(p=>p.human);
+ const mi=v?Q.indexOf(v):-1,locked=!room&&Q.filter(x=>x.human).length>1&&gate!=S.seq+'-'+seat,sees=w=>!exp||!w||(!locked&&w.includes(mi));
+ $('log').innerHTML=(S.log||[]).filter(l=>sees(l.w)).slice(0,25).map(l=>`<p>${esc(l.t)}</p>`).join('');if(exp&&locked&&!S.over)tab=0;
+ el('p','sub',(room?'Sala '+CODE:'Partida local')+(exp?', nivel experto':''));document.body.dataset.tab=tab;
+ const nv=el('nav');['⚔️ Acciones','🛡️ Equipo','👁️ Deducir','🤝 Afinidad'].forEach((t,i)=>btn(t+(i==2&&!locked&&(S.inv||[]).some(x=>x[1]==mi)?' <b class="dot">📬</b>':''),()=>{tab=i;render()},nv,tab==i?'on':''));
+ if(tut<=12&&!exp&&!S.over){const k=tut-1,sc=k<0?0:k/3|0,st=k<0?0:k%3;tab=sc;document.body.dataset.tab=sc;[...(nv.children||[])].forEach((b,i)=>{b.className=k>=0&&i==sc?'on':'';b.onclick=null});if(k<0)nv.remove();
+  el('h2','',k<0?'Bienvenido a Valhalla':`${TUT[sc][0]}: paso ${st+1} de 3`);el('div','card',k<0?INTRO:`👉 ${TUT[sc][1][st][1]}`);
+  const r=el('div','row');if(tut)btn('Atrás',()=>{tut--;render()},r);btn(tut<12?'Siguiente':'Elegir mi clase',()=>{tut++;if(tut>12)tab=0;render()},r,'go');if(tut<12)btn('Saltar tutorial',()=>{tut=13;tab=0;render()},r);
+  if(k>=0)TUT[sc][1].forEach(([h],i)=>el('div',i==st?'hl':'dim',h));return}
+ if(tab&&!S.over)return views(v);$('log').parentNode.hidden=false;
+ if(v&&!S.over&&!S.battle)el('div','stats',[['Ronda',Math.min(S.round,24)+' / 24'],['Nivel',v.lvl],['Piso',FL[v.stage-1]]].map(([a,b])=>`<div class="stat"><small>${a}</small>${b}</div>`).join(''));
+ el('h2','',S.over?esc(S.over):`Ronda ${Math.min(S.round,24)} de 24`);
+ if(S.pact)el('div','card',`💍 Pacto final: ${S.pact.map(i=>esc(Q[i].name)).join(' y ')}`);if(S.ev&&!S.over)el('div','card',`🌩️ <b>${EV[S.ev][0]}</b>: ${EV[S.ev][1]}`);
+ if(!S.battle&&S.res?.length){const c=el('div','card',`<b>Resumen de la ronda ${S.resN}</b>`+S.res.filter(l=>sees(l.w)).map(l=>`<br>${esc(l.t)}`).join(''));c.style.cssText='max-height:16rem;overflow:auto';
+  el('div','card','<b>Vida al terminar la ronda</b>'+Q.map((p,i)=>{const h=S.vida?.[i];return`<br>${esc(p.name)}: ${h?(sees(h.w)?h.hp+'/'+h.max+(h.hp?'':' ☠️'):'oculta'):p.hp+'/'+p.hp+' (sin combate)'}`}).join(''))}
+ const t=el('div');if(!S.battle)[3,2,1,0].forEach(f=>el('div','floor',`<b>${FL[f]}</b>`+Q.map((p,i)=>p.stage-1==f?`<span class="tk ${(room?p.uid==me:i==seat)?'me':''}">${esc(p.name)} ${p.lvl}</span>`:'').join(''),t).style.maxWidth=(100-f*6)+'%');
+ if(S.over)return btn('Volver al inicio',()=>location.reload(),null,'go');
+ if(S.battle&&sees(S.battle.who)){el('h2','',esc(S.battle.title));const g=el('div','vs'),cols=S.battle.heads.map(h=>el('div','',`<h2>${h}</h2>`,g));S.battle.units.forEach(u=>el('div','card',`<b>${esc(u.n)}</b><br><span class="m">${Math.max(0,u.hp)}/${u.max} de vida</span>${bar(u.hp,u.max,'hp')}${u.hp>0?u.st:'☠️ Caído'}`,cols[u.side]))}
+ if(host&&room&&seats.some(i=>Q[i].uid!=me))btn('Que un bot decida por quienes faltan',()=>Object.values({...wait.req}).forEach(s=>Q[s.seat].uid!=me&&answer(s.seat,fallback(s))),null);
+ if(seat===undefined||(!host&&sent==S.seq&&need[seat]?.kind!='class'))return el('p','m','Esperando a: '+seats.filter(i=>sent!=S.seq||Q[i].uid!=me).map(i=>esc(Q[i].name)).join(', '));
+ const p=Q[seat],q=need[seat],key=S.seq+'-'+seat;
+ if(!room&&Q.filter(x=>x.human).length>1&&gate!=key){el('h2','',`Turno de ${esc(p.name)}`);return btn(`Soy ${esc(p.name)}`,()=>{gate=key;render()},null,'go')}
+ if(p.title)el('div','card',`<b>${esc(p.name)}, ${p.title}</b><br>Nivel ${p.lvl}: ${p.xp}/${p.need} XP${bar(p.xp,p.need)}Vida ${p.hp}, daño ${p.dmg}, puntos de duelo ${p.duel}${p.sk.length?'<br>🌟 '+p.sk.join(', '):''}`);
+ if(q.kind=='turn'){const top=p.only?Math.min(p.stage,p.cap):p.stage;pick.f=Math.min(pick.f,top-1);if(p.only){if(pick.f==p.cap-1)pick.a=3;el('p','m',`Herido: en ${FL[p.cap-1]} solo puedes hacer un duelo; abajo, cualquier acción.`)}
+  el('h2','','¿Dónde y qué?');const f=el('div','row');FL.slice(0,top).forEach((t,i)=>btn(t,()=>{pick.f=i;render()},f,pick.f==i?'on':''));
+  const a=el('div','acts');['Sube experiencia','Consigue piezas','Desafía al jefe del piso','Combate 1 contra 1'].forEach((d,i)=>btn(`${['⚔️','🛡️','🐉','🤺'][i]} ${ACT[i]}<small>${d}</small>`,()=>{pick.a=i;render()},a,pick.a==i?'on':'',p.only&&pick.f==p.cap-1&&i!=3).style.setProperty('--c',['#22c98a','#4c82f7','#ef5350','#f5a623'][i]));
+  if(pick.a==3){el('p','m','Elige tu rival (XP solo hasta cierto nivel)');const rv=el('div','row');['Aprendiz · hasta nv 8','Veterano · hasta nv 14','Maestro · sin límite'].forEach((t,i)=>btn(t,()=>{pick.r=i;render()},rv,pick.r==i?'on':''))}
+  el('div','row');return btn('Confirmar en secreto',()=>{send(seat,{...pick})},null,'go')}
+ if(q.kind=='class'){el('h2','',q.title);q.opts.forEach(([name,k,off])=>{const [,hp,dm,sk]=PR[k],c=el('div','card',`<h2>${name}</h2><p>${DESC[k]}</p><p>❤️ Vida ${hp} · 🗡️ Daño ${dm}<br>✨ ${sk}</p><p class="m">Pensada para: ${['Entrenar','Equipo','Jefe','Duelo'].map((a,i)=>a+': '+{A:'alta',M:'media',B:'baja'}[APT[k][i]]).join(' · ')}</p><b>Subclases al nivel 9</b>`+BR[k].map(b=>`<p>${b[0]} (${CAT[b[1]]})<br><span class="m">Título final: ${b[2]}</span></p>`).join(''));btn(off?'Cupo lleno: llegaste tarde 😏':'Elegir '+name,()=>send(seat,k),c,'go',off);if(!q.used)btn('🎲 Cambiar esta opción (1 vez)',()=>send(seat,{x:k}),c)});return}
+ if(q.kind=='act'&&sel&&sel.key==key){el('h2','','Elige objetivo');const d=el('div','grid');(sel.tg=='a'?q.allies:q.foes).forEach(([t,id])=>btn(t,()=>{const v=sel.v;sel=null;send(seat,v+':'+id)},d));btn('Volver',()=>{sel=null;render()},d);return}
+ el('h2','',q.title);const d=el('div','grid');q.opts.forEach(([t,v,off,tg])=>btn(t,()=>{const l=tg=='a'?q.allies:q.foes;if(q.kind=='act'&&tg&&l.length>1){sel={key,v,tg};render()}else send(seat,v)},d,'',off))}
+
+function seal(a,b){if(S.pact)S.pact.push(S.pact.includes(a)?b:a);else S.pact=[a,b];S.inv=[];S.canPact=n==6&&S.pact.length<3;log(`Pacto final: ${S.pact.map(i=>P[i].name).join(', ')}.`,null)}
+const no=(a,b)=>log(`${P[b].name} rechaza el pacto de ${P[a].name}.`,[a,b]);
+function pactDo(act,a,b){if(!S.canPact||a===b||!P[a]||!P[b])return;if(S.pact&&(S.pact.includes(a)==S.pact.includes(b)||(act=='inv'&&!S.pact.includes(a))))return;S.inv??=[];S.tried??={};
+ const got=S.inv.findIndex(x=>x[0]==b&&x[1]==a);
+ if(act=='yes'){if(got>=0)seal(b,a);return}
+ if(act=='no'){if(got>=0){S.inv.splice(got,1);no(b,a)}return}
+ if(act!='inv'||S.tried[a]==round)return;S.tried[a]=round;
+ if(got>=0)return seal(b,a);
+ if(P[b].human){if(!S.inv.some(x=>x[0]==a&&x[1]==b))S.inv.push([a,b])}else if(Math.random()<.4)seal(a,b);else no(a,b)}
+const botPacts=()=>P.forEach((p,i)=>{if(!p.human&&Math.random()<.15)pactDo('inv',i,(i+1+R(n-1))%n)});
+function pactSend(act,a,b){if(host){pactDo(act,a,b);publish()}else{if(act=='inv'){(S.tried??={})[a]=S.round}else S.inv=(S.inv||[]).filter(x=>!(x[0]==b&&x[1]==a));room.collection('pact').doc(me+'_'+Date.now()).set({act,from:a,to:b}).catch(()=>log('No se pudo enviar.'));render()}}
+function pactBox(v){const Q=S.players,mi=Q.indexOf(v);if(mi<0||S.over||![4,6].includes(Q.length))return;el('h2','','Pacto final');
+ if(S.pact){el('div','card',`💍 ${S.pact.map(i=>esc(Q[i].name)).join(' y ')}`);if(!S.canPact)return}
+ if(!S.canPact)return el('p','m','Se habilita cuando al menos la mitad llegue a nivel 9.');
+ if(!room&&Q.filter(x=>x.human).length>1&&gate!=S.seq+'-'+mi)return el('p','m','Confirma tu turno en Acciones para abrir tu buzón.');
+ (S.inv||[]).filter(x=>x[1]==mi).forEach(([a])=>{const c=el('div','card mail',`📬 <b>Pacto recibido</b> de ${esc(Q[a].name)}`),r=el('div','row','',c);btn('Aceptar',()=>pactSend('yes',mi,a),r,'go');btn('Rechazar',()=>pactSend('no',mi,a),r)});
+ const used=(S.tried||{})[mi]==S.round;Q.forEach((o,i)=>{if(i==mi||(S.pact&&(!S.pact.includes(mi)||S.pact.includes(i))))return;const c=el('div','card',esc(o.name)+' ');btn((S.inv||[]).some(x=>x[0]==mi&&x[1]==i)?'Invitación enviada':'Invitar',()=>pactSend('inv',mi,i),c,'',used)});
+ el('p','m','Una invitación por ronda. El primer pacto aceptado cierra los demás.')}
+
+const full=k=>wait&&Object.values(wait.got).filter(x=>x==k).length>=2;
+const SAVE='vhlSave';
+function saveGame(){if(room)return;try{localStorage.setItem(SAVE,JSON.stringify({P,round,n,exp,L,ev:S.ev,pact:S.pact,unlocked:S.unlocked}))}catch(e){}}
+function savedGame(){try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){return null}}
+function resume(){const d=savedGame();if(!d)return;({P,round,n,exp,L}=d);S.ev=d.ev;S.pact=d.pact;S.unlocked=d.unlocked;S.seq=0;tut=13;game(true)}
+async function game(resumed){S.inv=[];
+ if(!resumed){round=1;
+ const keys=Object.keys(PR).sort(()=>Math.random()-.5);
+ const offer={};P.forEach((p,i)=>{if(p.human){const o=[...keys].sort(()=>Math.random()-.5).slice(0,3);offer[i]={seat:i,kind:'class',title:'Elige tu clase',opts:o.map(k=>[PR[k][0],k])}}});
+ const pr=await ask(offer);const cnt=k=>P.filter(p=>p.k==k).length;P.forEach((p,i)=>{if(p.human)p.k=pr[i]});
+ P.forEach(p=>{if(!p.k)p.k=[...keys].sort((a,b)=>cnt(a)-cnt(b))[0]});
+ }
+ while(round<=24){
+  if(round%4==0){const e=Object.keys(EV).filter(x=>x!=S.ev);S.ev=e[R(e.length)];if(S.ev=='marea')P.forEach(p=>p.only=0);log(`Evento: ${EV[S.ev].join(', ')}.`,null)}
+  const br={};P.forEach((p,i)=>{if(p.lvl>=9&&!p.br){if(p.human)br[i]={seat:i,kind:'menu',title:'Nivel 9: elige tu rama',opts:BR[p.k].map((b,j)=>[`${b[0]} (${CAT[b[1]]})<br><small>9: ${SK[b[0]][0].map(x=>x[0])}<br>15: ${SK[b[0]][1].map(x=>x[0]).join(', ')}</small>`,j])};else{p.br=BR[p.k][R(2)];evolve(p)}}});
+  const b=await ask(br);for(const i in b){P[i].br=BR[P[i].k][b[i]];evolve(P[i])}
+  const req={};P.forEach((p,i)=>{if(p.human)req[i]={seat:i,kind:'turn'}});
+  const can=(n==4||n==6)&&(!S.pact||n==6&&S.pact.length<3)&&P.filter(p=>p.lvl>=9).length>=n/2;if(can&&!S.unlocked){S.unlocked=1;log('Ya se puede sellar el pacto final.',null)}S.canPact=can;
+  if(can)botPacts();
+  const C=await ask(req);
+  await resolve(C);saveGame()}
+ await final();if(!room)try{localStorage.removeItem(SAVE)}catch(e){}
+ publish()}
+
+const STS={ice:['❄️','Congelado'],stun:['💫','Aturdido'],trap:['🪤','Trampeado'],bleed:['🩸','Sangrado']};
+const marks=u=>(u.ctl?[u.ctl]:[]).concat(u.bleed?['bleed']:[]).map(k=>STS[k].join(' ')).join(' · ');
+async function battle(title,A,E,turns,bonus,tick){
+ const alive=x=>x.filter(u=>u.hp>0),seen=x=>alive(x).filter(u=>!u.hide);
+ const all=[...A,...E];all.forEach((u,i)=>{u.id=i;u.ctl=u.nctl=null;u.bleed=u.nbleed=0});
+ const low=O=>alive(O).sort((a,b)=>a.hp/a.max-b.hp/b.max);
+ // todo se decide con el estado inicial del turno y se aplica a la vez
+ const hit=(u,e,m=1)=>{if(e&&!e.hide)e.pd+=Math.max(1,Math.round((u.dmg+(u.p&&bonus?bonus(u):0))*m*(u.boost?2:1)*(u.weak?.7:1)*(e.brk?1.25:1)/(e.def?2:1)))};
+ const aim=(F,id)=>{const l=alive(F),t=l.find(x=>x.id===id),g=l.find(x=>x.guard);return g&&!(t&&t.guard)?g:t||l.find(x=>!x.hide)||l[0]};
+ const heal=(u,O,v,all,id)=>{let l=low(O);const t=l.find(x=>x.id===id);if(t)l=[t,...l.filter(x=>x!=t)];l.slice(0,all?9:u.br=='Sanador'?2:1).forEach(x=>x.ph+=v)};
+ function plan(u,a,id,F,O,P1,P2,P3){
+  const boost=u.next&&a!='def';if(boost)u.next=0;
+  const dmg=fn=>P3.push(()=>{u.boost=boost;fn();u.boost=0});
+  if(a=='def')P1.push(()=>u.def=1);
+  else if(a=='atk')dmg(()=>hit(u,aim(F,id)));
+  else if(a[0]=='x'){const i=+a.slice(1),k=u.sk[i][1];u.cds[i]=(k.c||3)+(S.ev=='tormenta'&&!S.end);
+   const T=()=>k.all?alive(F):[aim(F,id)].filter(Boolean),off=k.m||k.st||k.weak||k.brk;
+   if(k.shield)P1.push(()=>alive(O).forEach(x=>x.def=1));if(k.guard)P1.push(()=>u.def=u.guard=1);
+   if(k.hide)P1.push(()=>{u.hide=1;if(k.boost)u.next=1});
+   if(k.aura)P1.push(()=>alive(O).forEach(x=>{if(!x.aura){x.aura=1;x.dmg+=k.aura}}));
+   if(k.cdr)P1.push(()=>alive(O).filter(x=>x!=u).forEach(x=>{if(x.cd)x.cd--;for(const j in x.cds)if(x.cds[j])x.cds[j]--}));
+   if(off)P2.push(()=>T().forEach(x=>{if(x.hide)return;if(k.strip)x.def=x.guard=0;if(k.weak)x.weak=1;if(k.brk)x.brk=1}));
+   if(off)dmg(()=>T().forEach(x=>{if(x.hide)return;if(k.m)for(let j=0;j<(k.n||1);j++)hit(u,x,k.m);if(k.st&&Math.random()<k.st)x.nctl=k.ice?'ice':k.trap?'trap':'stun'}));
+   if(k.heal)P3.push(()=>heal(u,O,k.heal,k.all,id));}
+  else if(a=='sk'){u.cd=(u.k=='Q'?2:3)+(S.ev=='tormenta'&&!S.end);
+   if(u.k=='B')dmg(()=>alive(F).forEach(x=>hit(u,x,.5)));
+   if(u.k=='E'){P1.push(()=>u.def=u.guard=1);dmg(()=>hit(u,aim(F,id)))}
+   if(u.k=='Q')dmg(()=>{const t=aim(F,id);hit(u,t,.75);hit(u,t,.75)});
+   if(u.k=='Y')P3.push(()=>heal(u,O,15,0,id));
+   if(u.k=='R')dmg(()=>{const t=aim(F,id);if(t&&!t.hide){hit(u,t);t.nbleed=2}});
+   if(u.k=='M'){P1.push(()=>u.dmg+=3);dmg(()=>hit(u,aim(F,id)))}}
+  if(u.br=='Puño del Alba'&&a!='def')P3.push(()=>{const x=low(O)[0];if(x)x.ph+=5});
+ }
+ const isTank=x=>x.br=='Custodio del Faro'||(!x.br&&x.k=='E')||(x.p&&x.p.br&&x.p.br[1]=='D'&&x.k=='E'&&x.guard);
+ function bossAct(u,F,t,P3){const f=u.boss,mul=u.weak?.7:1,dealt=(v,m)=>{v.pd+=Math.round(u.dmg*m*mul/(v.def?2:1))};
+  u.bc=u.bc.map(c=>c?c-1:0);
+  const sk=f>1&&!u.bc[2]&&t>1?2:f>0&&!u.bc[1]&&t>1?1:!u.bc[0]?0:-1;if(sk>=0)u.bc[sk]=[2,3,4][sk];
+  P3.push(()=>{const l=seen(F);if(!l.length)return;
+   if(sk==2){log('El Jefe usa Ejecución Rúnica.');dealt([...l].sort((a,b)=>a.hp-b.hp)[0],1.8)}
+   else if(sk==1){log('El Jefe usa Onda Expansiva.');l.forEach(v=>dealt(v,.6))}
+   else if(sk==0){if(Math.random()<.25)log('El Golpe Torpe del Jefe falla.');else dealt(l[R(l.length)],1.2)}
+   else dealt(l.find(x=>x.guard)||l.find(isTank)||l[R(l.length)],1);
+   if(f==3&&(t==5||t==8)){log('Juicio del Ragnarok.');l.forEach(v=>{if(!isTank(v))v.nctl='stun'});u.ph+=Math.round(u.max*.1)}})}
+ const hurt=O=>alive(O).some(x=>x.hp<x.max-12);
+ const auto=(u,O)=>{for(let i=u.sk.length-1;i>=0;i--){const k=u.sk[i][1];if(!u.cds[i]&&(!k.heal||hurt(O)))return'x'+i}return !u.cd&&(u.k!='Y'||hurt(O))?'sk':u.hp<u.max*.2?'def':'atk'};
+ const label=x=>`${esc(x.n)} (${x.hp}/${x.max}) ${marks(x)}`;
+ const snap=()=>({title,who:all.map(u=>u.i),heads:E.every(u=>u.p)?['Equipo A','Equipo B']:['Tu equipo','Enemigos'],units:all.map(u=>({n:u.n,hp:u.hp,max:u.max,side:A.includes(u)?0:1,st:marks(u)}))});
+ const tgt={B:null,E:'e',Q:'e',Y:'a',R:'e',M:'e'};
+ for(let t=1;t<=turns;t++){
+  all.forEach(u=>{u.def=u.guard=u.hide=u.weak=u.pd=u.ph=0;if(u.cd)u.cd--;for(const j in u.cds)if(u.cds[j])u.cds[j]--});
+  const req={};all.forEach(u=>{if(u.p&&u.human&&!u.auto&&u.hp>0&&!u.ctl){const mine=A.includes(u)?A:E,other=mine==A?E:A;
+   req[u.i]={seat:u.i,kind:'act',title:`Turno ${t} de ${turns}: tu acción`,foes:alive(other).map(x=>[label(x),x.id]),allies:alive(mine).map(x=>[label(x),x.id]),
+   opts:[['⚔️ Atacar','atk',false,'e'],['🛡️ Defender','def'],['✨ '+PR[u.k][3],'sk',u.cd>0,tgt[u.k]],...u.sk.map(([nm,k],j)=>['🌟 '+nm,'x'+j,u.cds[j]>0,k.all?null:k.heal?'a':k.m||k.st||k.weak||k.brk?'e':null]),['Resolver solo','auto']]}}});
+  S.battle=snap();
+  const got=await ask(req);
+  const P1=[],P2=[],P3=[];
+  for(const [side,foes] of [[A,E],[E,A]])for(const u of alive(side)){if(u.ctl){log(`${u.n} pierde el turno ${t}: ${STS[u.ctl].join(' ')}.`);continue}
+   if(!u.p&&u.boss!=null){bossAct(u,foes,t,P3);continue}
+   if(!u.p){P3.push(()=>{const l=seen(foes),v=l.find(x=>x.guard)||l[R(l.length)];if(v)v.pd+=Math.round(u.dmg*(u.weak?.7:1)/(v.def?2:1))});continue}
+   let [a,id]=String(got[u.i]||'').split(':');if(a=='auto'){u.auto=1}if(!a||a=='auto')a=auto(u,side);plan(u,a,id==null?undefined:+id,foes,side,P1,P2,P3)}
+  [P1,P2,P3].forEach(l=>l.forEach(f=>f()));
+  all.forEach(u=>{if(u.hp<=0)return;if(u.bleed){u.pd+=5;u.bleed--}u.hp=Math.min(u.max,u.hp-u.pd+u.ph);if(u.pd||u.ph)log(`Turno ${t}, ${u.n}: recibe ${u.pd}${u.ph?', cura '+u.ph:''}. Vida ${Math.max(0,u.hp)}/${u.max}`);
+   if(u.nbleed){u.bleed=u.nbleed;u.nbleed=0;log(`${u.n} queda ${STS.bleed.join(' ')}.`)}
+   u.ctl=u.nctl;u.nctl=null;if(u.ctl&&u.hp>0)log(`${u.n} queda ${STS[u.ctl].join(' ')}.`)});
+  if((tick&&tick())||!alive(E).length||!alive(A).length)break}
+ A.concat(E).forEach(u=>{if(u.p)(S.vida??={})[u.i]={hp:Math.max(0,u.hp),max:u.max,w:aud}});
+ S.battle=null;return !alive(E).length}
+
+async function final(){S.end=1;
+ if(n%2){const A=P.map(unit);let bast=100;
+  for(let w=0;w<10;w++){const E=w==4?[foe('Mini jefe',60*n,15)]:w==9?[foe('Jefe del Ragnarok',100*n,20)]:Array.from({length:2*n},(_,i)=>foe('Enemigo '+(i+1),w<4?20:35,w<4?6:10));
+   A.forEach(u=>u.hp=u.hp>0?Math.min(u.max,u.hp+10):Math.round(u.max/2));
+   const win=await battle(`Ragnarok, oleada ${w+1} de 10 (bastión ${bast})`,A,E,12,undefined,()=>(bast-=5*E.filter(e=>e.hp>0).length)<=0);
+   if(bast<=0||(!win&&w==9)){S.over=`El bastión ha caído en la oleada ${w+1}`;return}}
+  S.over='El bastión resiste: victoria';return}
+ const by=P.map((p,i)=>i).sort((x,y)=>P[y].lvl-P[x].lvl),team=[...(S.pact||[by[0]])],rest=by.filter(i=>!team.includes(i));while(team.length<n/2)team.push(rest.pop());
+ const A=team.map(i=>unit(P[i])),E=P.map((p,i)=>i).filter(i=>!team.includes(i)).map(i=>unit(P[i]));[...A,...E].forEach(u=>u.dmg+=u.p.duel);
+ await battle('Batalla final',A,E,12);const s=x=>x.reduce((a,u)=>a+Math.max(0,u.hp),0);S.over=s(A)==s(E)?'Empate':'Ganan '+(s(A)>s(E)?A:E).map(u=>u.n).join(' y ')}
+
+function start(list){P=list.map(([name,uid],i)=>({...mk(name,'',uid!=null),uid,i}));game()}
+function menu(){clear();el('p','sub','24 rondas, cuatro pisos y una batalla final.');if(savedGame())btn('⏯️ Reanudar última partida',resume,null,'go');const lv=el('div','row');['Principiante','Experto'].forEach((t,i)=>btn(t,()=>{exp=i;menu()},lv,exp==i?'on':''));el('p','m',exp?'Sin tutorial. Solo ves lo que hacen quienes comparten grupo contigo; el nivel de todos es público.':'Con tutorial. Ves las acciones de todos en cada ronda.');const g=el('div','grid');btn('Jugar en este dispositivo',local,g,'go');btn('Sala online',online,g,'go')}
+function sizes(redraw){const r=el('div','row');[3,4,5,6].forEach(v=>btn(`${v}: ${v%2?'cooperativo':v/2+' contra '+v/2}`,()=>{n=v;redraw()},r,n==v?'on':''))}
+let seats=[1,0,0,0,0,0],names=['Ragnar','Freya','Bjorn','Sigrid','Leif','Astrid'];
+function local(){clear();el('h2','','Quién juega');sizes(local);
+ for(let i=0;i<n;i++){const r=el('div','row'),x=el('input','','',r);x.value=names[i];x.maxLength=16;x.setAttribute('aria-label','Nombre');x.oninput=()=>names[i]=x.value;
+  btn(seats[i]?'🧑 Humano':'🤖 Bot',()=>{seats[i]^=1;local()},r)}
+ btn('Empezar partida',()=>start(names.slice(0,n).map((m,i)=>[m||'Jugador',seats[i]?'local'+i:null])),null,'go');btn('Volver',menu,null)}
+
+function online(msg=''){clear();el('h2','','Sala online');
+ if(!db){el('p','m','No se pudo cargar la conexión online. Revisa tu internet y recarga.');return btn('Volver',menu,null)}
+ const r=el('div','row'),nm=el('input','','',r),cd=el('input','','',r);nm.placeholder='Tu nombre';cd.placeholder='Código de sala';nm.maxLength=16;cd.maxLength=4;
+ el('p','m',msg);const b=el('div','row');
+ const enter=async create=>{const name=nm.value.trim()||'Jugador',code=create?Math.random().toString(36).slice(2,6).toUpperCase():cd.value.trim().toUpperCase();if(!code)return online('Escribe el código de la sala.');
+  try{const ref=db.doc('rooms/'+code);if(create)await ref.set({started:false,n});else{const s=await ref.get();if(!s.exists)return online('No existe esa sala.');if(s.data().started)return online('Esa partida ya empezó.')}
+   await ref.collection('players').doc(me).set({name,at:Date.now()});room=ref;host=create;lobby(code)}catch(e){online('No se pudo conectar. Revisa el código y que el anfitrión tenga la página abierta.')}};
+ btn('Crear sala',()=>enter(true),b,'go');btn('Unirme con código',()=>enter(false),b);btn('Volver',menu,b)}
+
+function lobby(code){CODE=code;let list=[],started=false;
+ const draw=()=>{if(started)return;clear();el('h2','',`Sala ${code}`);el('p','m','Comparte el enlace y este código. Los asientos libres serán bots.');
+  if(host)sizes(draw);for(let i=0;i<n;i++)el('div','card',list[i]?`🧑 ${esc(list[i].name)}${list[i].id==me?' (tú)':''}`:'🤖 Libre (bot)');
+  if(list.findIndex(x=>x.id==me)>=n)el('p','','La sala está llena.');
+  host?btn('Empezar partida',()=>{started=true;unsub.forEach(u=>u());
+    room.collection('moves').onSnapshot(s=>s.docs.forEach(d=>{const m=d.data();if(wait&&m.seq==S.seq&&wait.req[m.seat]&&P[m.seat].uid==d.id)answer(m.seat,m.v)}));
+    const seen=new Set();room.collection('pact').onSnapshot(s=>s.docs.forEach(d=>{const m=d.data();if(seen.has(d.id))return;seen.add(d.id);if(P[m.from]?.uid&&d.id.startsWith(P[m.from].uid+'_')){pactDo(m.act,m.from,m.to);publish()}}));
+    const h=list.slice(0,n);start(Array.from({length:n},(_,i)=>h[i]?[h[i].name,h[i].id]:[names[i]+' (bot)',null]))},null,'go'):el('p','m','Esperando a que el anfitrión empiece.')};
+ unsub=[room.collection('players').onSnapshot(s=>{list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at);draw()})];
+ unsub.push(room.onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(host)return;n=d.n;if(d.started){started=true;S=JSON.parse(d.json);render()}else draw()}));draw()}
+
+// música original, sintetizada (sin archivos externos)
+let ac,out,timer,next=0,bar_=0,on=false;
+function tone(f,t,d,v,type,att){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d)}
+const hz=m=>440*2**((m-69)/12),B=.6; // negra, 100 pulsos por minuto, balada de ciudad
+// séptimas mayores y menores: Fa, Mim, Rem, Sol, Fa, Mim, Lam, Sol
+const CH=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[55,59,62,65],[53,57,60,64],[52,55,59,62],[57,60,64,67],[55,60,62,65]];
+// frases largas: [nota, duración en pulsos]
+const MEL=[[[81,2.5],[79,.5],[76,1]],[[79,3],[74,1]],[[77,1.5],[76,.5],[74,1],[72,1]],[[74,3],[79,1]],
+ [[81,1.5],[84,1.5],[83,1]],[[79,2],[74,1],[76,1]],[[72,1.5],[74,.5],[76,1],[81,1]],[[79,4]]];
+function flute(m,t,d){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),v=ac.createGain();
+ o.frequency.value=hz(m);l.frequency.value=5;v.gain.value=hz(m)*.006;l.connect(v);v.connect(o.frequency);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.12);g.gain.setValueAtTime(.07,t+d*.75);g.gain.linearRampToValueAtTime(0,t+d+.1);
+ o.connect(g);g.connect(out);[o,l].forEach(x=>{x.start(t);x.stop(t+d+.15)})}
+function play(){while(next<ac.currentTime+1.5){const n=bar_%8,c=CH[n];
+ c.forEach(m=>tone(hz(m),next,4*B+.6,.018,'triangle',.7)); // cuerdas suaves
+ [[0,0],[1.5,7],[2,0],[3.5,7]].forEach(([x,i])=>tone(hz(c[0]-12+i),next+x*B,.7,.08,'sine',.02)); // bajo tipo bossa
+ for(let i=0;i<8;i++)tone(hz(c[[0,1,2,3,2,3,1,2][i]]+12),next+i*B/2,1.1,.028,'sine',.005); // arpa
+ let t=next;MEL[n].forEach(([m,d])=>{flute(m,t,d*B);t+=d*B});
+ next+=4*B;bar_++}}
+const mb=document.createElement('button');mb.style.cssText='position:fixed;top:calc(.5rem + env(safe-area-inset-top,0px));right:.5rem;z-index:5';mb.setAttribute('aria-label','Música');
+const paint=()=>mb.textContent=on?'🎵':'🔇';
+function music(v){on=v;paint();try{localStorage.setItem('vhlMusic',v?1:0)}catch(e){}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const lp=ac.createBiquadFilter();lp.frequency.value=3800;out=ac.createGain();out.connect(lp);lp.connect(ac.destination)}
+ clearInterval(timer);if(v){ac.resume();next=ac.currentTime+.1;play();timer=setInterval(play,400)}else ac.suspend()}
+mb.onclick=e=>{e.stopPropagation();music(!on)};paint();document.body.append(mb);
+document.addEventListener('click',()=>{let q;try{q=localStorage.getItem('vhlMusic')}catch(e){}if(!on&&q!=='0')music(true)},{once:true});
+
+menu();
+function peerDB(){return{doc(path){
+ const id='vhl-'+path.replace('/','-'),store={main:null,players:{},moves:{},pact:{}},subs=[],conns=[];let peer,isHost=false,up;
+ const snap=k=>k=='main'?{exists:!!store.main,data:()=>store.main}:{docs:Object.entries(store[k]).map(([id,v])=>({id,data:()=>v}))};
+ const emit=k=>subs.forEach(([key,fn])=>key==k&&fn(snap(k)));
+ const sub=(k,fn)=>{subs.push([k,fn]);fn(snap(k));return()=>{const i=subs.findIndex(s=>s[1]==fn);if(i>=0)subs.splice(i,1)}};
+ function apply(m){if(m.k=='main')store.main=m.v;else if(m.k=='players'||m.k=='moves'||m.k=='pact')store[m.k][m.id]=m.v;else return;emit(m.k);if(isHost)conns.forEach(c=>c.open&&c.send({all:store}))}
+ const open=()=>new Promise((ok,no)=>{isHost=true;peer=new Peer(id);peer.on('open',ok);peer.on('error',no);
+  peer.on('connection',c=>{conns.push(c);c.on('open',()=>c.send({all:store}));c.on('data',m=>m.k!='main'&&apply(m))})});
+ const join=()=>new Promise((ok,no)=>{peer=new Peer();peer.on('error',no);setTimeout(()=>no(new Error('timeout')),15000);
+  peer.on('open',()=>{up=peer.connect(id,{reliable:true});up.on('data',m=>{Object.assign(store,m.all);['players','moves','pact','main'].forEach(emit);ok()})})});
+ const write=async(k,i,v)=>{if(isHost)apply({k,id:i,v});else up.send({k,id:i,v})};
+ return{set:async v=>{if(!peer)await open();apply({k:'main',v})},get:async()=>{await join();return snap('main')},onSnapshot:fn=>sub('main',fn),
+  collection:k=>({doc:i=>({set:v=>write(k,i,v)}),onSnapshot:fn=>sub(k,fn)})}}}}
+if(window.Peer)db=peerDB();
+</script></body></html>
